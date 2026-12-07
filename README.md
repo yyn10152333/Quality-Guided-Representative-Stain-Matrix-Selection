@@ -1,131 +1,150 @@
-# Representative WSI Stain Matrix Selection
+# Representative Stain-Matrix Selection for Whole-Slide Images
 
-This repository provides a Python implementation of a whole-slide-image (WSI) representative stain-matrix selection workflow for H&E stain normalization. The code estimates candidate H/E stain matrices from image patches, scores candidate matrices using tissue and H/E-region evidence, selects one representative matrix for each WSI, and normalizes slide patches using the selected matrix and a reference stain profile.
+This repository contains the reference implementation of the proposed method. For one H&E
+whole-slide image (WSI), it selects a single representative stain matrix (H, E and residual
+optical-density directions).
 
-The method is a matrix-selection layer built on top of existing stain-matrix estimator backbones. It does not redefine Macenko, Vahadane, ACD, or BCD-Net. Instead, each estimator supplies patch-level stain matrices, and this project chooses a WSI-level representative matrix. The included `median` output is a geometric-median representative-matrix baseline within the same estimator backbone.
+The method is a selection layer on top of an existing patch-level stain-matrix estimator
+(the *backbone*). The backbone gives one matrix per sampled patch. The method then:
 
-## Supported Estimators
+1. samples K = 100 tissue patches from the WSI and measures the slide's physical background
+   optical density (OD);
+2. estimates one stain matrix per patch with the chosen backbone;
+3. segments nuclei (watershed), builds WSI-level H and E structural regions, and keeps only
+   the patches whose H-region fraction of tissue lies between the 10th and 90th percentile.
+   If fewer than 10 patches would remain, all valid patches are kept;
+4. forms the candidate pool: the retained patch matrices plus three global candidates (the mean
+   matrix, the geometric-median matrix, and a structure-mask median matrix);
+5. scores each candidate on the retained patches with three terms, all lower-is-better:
+   - **N**: OD that falls outside the H–E wedge;
+   - **R**: OD energy along the residual direction;
+   - **HE**: H/E cross-leakage inside a local nucleus-rich window.
 
-| CLI value | Estimator role | Upstream reference |
+   It then ranks the candidates by
+   `F = 0.45·N/max N + 0.45·R/max R + 0.10·HE/max HE`;
+6. takes the top-5 candidates and builds all 5 × 5 ordered combinations (H vector from one
+   candidate, E vector from another). It re-scores them and re-normalises over these 25
+   combinations. The combination with the lowest F is the selected matrix.
+
+All parameters are fixed to the values used in the paper.
+
+## Supported backbones
+
+| `--estimator` | Backbone | Notes |
 | --- | --- | --- |
-| `macenko` or `mac` | Macenko-style PCA stain matrix estimator | StainTools implementation: https://github.com/Peter554/StainTools |
-| `vahadane` or `vah` | Vahadane-style sparse/NMF stain matrix estimator | StainTools implementation: https://github.com/Peter554/StainTools |
-| `acd` | Adaptive Color Deconvolution-style optimization estimator | https://github.com/Zhengyushan/adaptive_color_deconvolution |
-| `bcdnet` | BCD-Net neural stain matrix estimator | https://github.com/Franblueee/BCD-Net |
+| `mac` | Macenko (PCA + percentile angles) | numpy only |
+| `vah` | Vahadane-style NMF (initialised by Macenko) | numpy only |
+| `acd` | Adaptive Color Deconvolution (original Adagrad schedule) | needs PyTorch |
+| `bcdnet` | BCD-Net M-net | needs PyTorch + torchvision; weights included under `third_party/BCD-Net/weights/best.pt` |
 
-BCD-Net weights are expected at `third_party/BCD-Net/weights/best.pt` by default. The bundled third-party code is included to make the workflow reproducible; see `NOTICE.md` before public release.
+Upstream references: Macenko et al. (ISBI 2009), Vahadane et al. (IEEE TMI 2016),
+Zheng et al. (CMPB 2019, https://github.com/Zhengyushan/adaptive_color_deconvolution),
+and Yang et al. (Digital Signal Processing 2024, https://github.com/Franblueee/BCD-Net).
 
-## Repository Layout
-
-```text
-wsi_stain_selection/                    # Main matrix-selection and normalization package
-third_party/BCD-Net/                    # BCD-Net source, license, and default weights path
-third_party/adaptive_color_deconvolution/ # ACD source copy for reference
-examples/minimal_run.md                 # Minimal command examples
-requirements.txt                        # Base dependencies
-requirements-bcdnet.txt                 # Extra PyTorch dependencies for BCD-Net
-```
-
-## Install
-
-Create a Python environment, then install the base dependencies:
+## Installation
 
 ```bash
 python -m pip install -r requirements.txt
 ```
 
-The default nuclei backend is `watershed` and is covered by the base dependencies. `cellpose` and `stardist` are optional backends and require their own installations if selected.
+OpenSlide (https://openslide.org) must be installed on the system. On Windows, if
+`import openslide` cannot find the OpenSlide DLLs, set `OPENSLIDE_DLL_DIR` to the `bin` folder of
+the OpenSlide Windows binaries, or install the `openslide-bin` pip package.
 
-For BCD-Net:
-
-```bash
-python -m pip install -r requirements-bcdnet.txt
-```
-
-## Input Layout
-
-The pipeline expects one reference patch folder and one slide folder or a root containing multiple slide folders.
-
-```text
-reference_patches/
-  ref_001.png
-  ref_002.png
-
-slide_A/
-  slides_sele_nc_ref07/
-    candidate_001.png
-    candidate_002.png
-  test_001.png
-  test_002.png
-```
-
-If `slides_sele_nc_ref07/` is not present, the slide folder itself is used as the candidate folder. The default test-image folder is the slide folder itself.
+PyTorch is only needed for `acd` and `bcdnet`. Tested with Python 3.12, numpy 1.26 / 2.x,
+scikit-image 0.24, scipy 1.13 and torch 2.x (CPU).
 
 ## Usage
 
-Run one slide with Macenko:
+Command line, one WSI:
 
 ```bash
-python -m wsi_stain_selection.run_pipeline \
-  --reference-dir /path/to/reference_patches \
-  --slide-dir /path/to/slide_A \
-  --output-dir /path/to/output/slide_A_macenko \
-  --estimator macenko
+python -m stainselect --wsi /data/patient_001_node_3.tif --dataset CAMELYON17 --estimator mac --out results/patient_001_node_3_mac
 ```
 
-Run with Vahadane:
+`--dataset` selects the sampling preset:
+
+| preset | patch size | target magnification |
+| --- | --- | --- |
+| `CAMELYON17` | 1024 | 40× |
+| `CPTAC-LSCC` | 512 | 20× |
+| `PANDA` | 512 | 20× |
+
+For any other slide, give the geometry explicitly:
 
 ```bash
-python -m wsi_stain_selection.run_pipeline \
-  --reference-dir /path/to/reference_patches \
-  --slide-dir /path/to/slide_A \
-  --output-dir /path/to/output/slide_A_vahadane \
-  --estimator vahadane
+python -m stainselect --wsi slide.svs --dataset my_cohort --patch-size 512 --magnification 20 --estimator vah --out results/slide_vah
 ```
 
-Run with ACD:
+Other options:
 
-```bash
-python -m wsi_stain_selection.run_pipeline \
-  --reference-dir /path/to/reference_patches \
-  --slide-dir /path/to/slide_A \
-  --output-dir /path/to/output/slide_A_acd \
-  --estimator acd
+- `--protocol paper` (default): the exact sampling protocol of the paper. 60 evaluation patches
+  are held out first; the method then uses the first 100 accepted patches of seed 20261109, and
+  the background OD is measured on the union of all patches drawn by the protocol. Use it to
+  reproduce the matrices reported in the paper. These also need the same `--dataset` name and
+  `--wsi-id`, because both seed the sampling; `--wsi-id` defaults to the file name without
+  extension.
+- `--protocol simple`: draws only the K patches and measures the background on them. It is
+  faster, but the patch set (and so the matrix) differs from the paper protocol.
+- `--K`, `--seed`: sampling size and seed (default 100 and 20261109).
+- `--bcdnet-weights`, `--device`: BCD-Net weight file and torch device.
+
+Python API:
+
+```python
+from stainselect import select_wsi_matrix
+
+matrix, details = select_wsi_matrix("slide.tif", estimator="mac", dataset="CAMELYON17")
+# matrix: 3 x 3 numpy array, columns = H, E, residual (unit OD vectors, rows R, G, B)
+print(details["selected_name"], details["top_k"])
 ```
 
-Run with BCD-Net:
+If you already have patch matrices from your own pipeline, `stainselect.select_from_matrices`
+runs steps 4–6 on precomputed scoring support (see `stainselect/selection.py`).
 
-```bash
-python -m wsi_stain_selection.run_pipeline \
-  --reference-dir /path/to/reference_patches \
-  --slide-dir /path/to/slide_A \
-  --output-dir /path/to/output/slide_A_bcdnet \
-  --estimator bcdnet \
-  --bcdnet-weights-path third_party/BCD-Net/weights/best.pt
+## Output
+
+`--out` receives:
+
+- `selected_matrix.csv`: the selected 3 × 3 matrix. Columns are H, E and residual; rows are the
+  R, G and B OD components.
+- `candidate_scores.csv`: raw N, R, HE and F scores of every initial candidate and every cross
+  combination.
+- `selection_result.json`: the selected candidate name, the top-5 list, the sampling summary
+  and background OD, the patch-filtering diagnostics, the retained and sampled patch
+  coordinates, any patches without a valid matrix, and all method parameters.
+
+A selected name such as `combo_H=patch_grid_2984__E=median` means: the H vector comes from the
+matrix of grid patch 2984, and the E vector comes from the geometric-median candidate.
+
+## Edge cases (as in the paper)
+
+- If a patch has fewer than 3 stained pixels, the backbone is run on all pixels of that patch
+  ("forced estimation") rather than skipping it.
+- If a patch matrix is still degenerate (collinear or ill-conditioned H/E), that patch leaves the
+  candidate pool. Its pixels still count for the WSI-level nuclear colour range and the
+  structure-mask candidate.
+- The computation is single-threaded by default (`OMP_NUM_THREADS=1` and related variables) to
+  keep floating-point results reproducible. Patch matrices can still differ at the 1e-16 level
+  across numpy/BLAS builds or hardware (for example GPU vs. CPU for BCD-Net). The iterative
+  Vahadane NMF is the most sensitive. When two candidates have almost equal scores, such tiny
+  differences can change which one is selected; the selected matrices are then close but not
+  identical.
+
+## Repository layout
+
+```text
+stainselect/
+  __main__.py      command-line entry point
+  selection.py     the proposed selection (steps 3-6) and the end-to-end WSI function
+  sampling.py      tissue-grid patch sampling and physical background OD
+  estimators.py    Macenko / Vahadane-NMF / ACD / BCD-Net patch estimators
+  nuclei.py        watershed nuclei segmentation and H/E regions
+  scoring.py       N, R, HE scores, global candidates and ranking
+  color.py         optical-density utilities and stain-matrix conventions
+third_party/BCD-Net/   BCD-Net model code and weights (Apache-2.0, see NOTICE.md)
 ```
-
-For a smaller output tree, add `--minimal-output`.
-
-## Outputs
-
-Each run writes:
-
-- `Matrix/REF.csv`: reference stain matrix.
-- `Matrix/FN.csv`: selected representative matrix.
-- `Matrix/MEDIAN.csv`: geometric-median representative matrix baseline.
-- `NF/NF.csv`: normalization factors for the selected matrix.
-- `NF/NF_MEDIAN.csv`: normalization factors for the median baseline.
-- `normalized/`: images normalized with the selected matrix.
-- `normalized_median/`: images normalized with the median baseline.
-- `selection_scores.csv`: candidate matrix scores.
-
-When `--minimal-output` is not used, the pipeline also writes masks, H/E region previews, stain reconstructions, and a deconvolution output contract (`ori.png`, `H.png`, `E.png`, `Matrix.mat`).
 
 ## Citation
 
-If you use this repository, cite this project and the estimator backbones that you use:
-
-- Macenko et al., "A method for normalizing histology slides for quantitative analysis", ISBI, 2009.
-- Vahadane et al., "Structure-preserving color normalization and sparse stain separation for histological images", IEEE TMI, 2016.
-- Zheng et al., "Adaptive color deconvolution for histological WSI normalization", Computer Methods and Programs in Biomedicine, 2019.
-- Yang et al., "BCD-net: Stain separation of histological images using deep variational Bayesian blind color deconvolution", Digital Signal Processing, 2024.
+If you use this code, please cite our paper and the backbone estimators you use (see above).

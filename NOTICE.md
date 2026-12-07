@@ -1,12 +1,10 @@
-# Notice
+# Third-party code
 
-This repository contains the local implementation of a WSI-level representative stain-matrix selection workflow and includes third-party estimator code for reproducibility.
-
-## Third-party code
-
-- `third_party/BCD-Net/` is copied from Franblueee/BCD-Net: https://github.com/Franblueee/BCD-Net. Its Apache-2.0 license is preserved at `third_party/BCD-Net/LICENSE`.
-- `third_party/adaptive_color_deconvolution/` is copied from Zhengyushan/adaptive_color_deconvolution: https://github.com/Zhengyushan/adaptive_color_deconvolution. The upstream repository should be checked for redistribution terms before public release.
-
-## Local code license
-
-Choose and add a project license for the local `wsi_stain_selection` code before making this repository public.
+- `third_party/BCD-Net/` — model code (`code/models/`, `code/utils.py`) and pretrained weights
+  (`weights/best.pt`) of BCD-Net, https://github.com/Franblueee/BCD-Net
+  (weights: https://huggingface.co/Franblueee/BCD-Net). Licensed under the Apache License 2.0;
+  see `third_party/BCD-Net/LICENSE`. Files are unmodified copies.
+- `stainselect/estimators.py` re-implements the Adaptive Color Deconvolution objective and
+  optimiser schedule of https://github.com/Zhengyushan/adaptive_color_deconvolution
+  (Zheng et al., CMPB 2019) in PyTorch, and Macenko / Vahadane-style estimators following
+  their publications.

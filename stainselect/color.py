@@ -1,13 +1,10 @@
-"""Color-space utilities for H&E optical-density processing.
+"""Optical-density utilities and stain-matrix conventions.
 
-The matrix orientation follows the MATLAB code: stain matrices are 3 x 2
-or 3 x 3 arrays whose columns are H, E, and optional residual OD vectors.
+Stain matrices are 3 x 3 arrays whose columns are the H, E and residual unit OD
+vectors (residual = H x E / ||H x E||).
 """
 
 from __future__ import annotations
-
-from pathlib import Path
-from typing import Iterable
 
 import numpy as np
 
@@ -23,23 +20,14 @@ def as_rgb_float(image: np.ndarray) -> np.ndarray:
 
 
 def rgb_to_od(image: np.ndarray, white_level: float = WHITE_LEVEL) -> np.ndarray:
-    """Convert RGB intensities to optical density."""
-
+    """Convert RGB intensities to (natural-log) optical density."""
     rgb = as_rgb_float(image)
     rgb = np.where(rgb <= 0, 1.0, rgb)
     return -np.log(rgb / float(white_level))
 
 
-def od_to_rgb(od: np.ndarray, white_level: float = WHITE_LEVEL) -> np.ndarray:
-    """Convert optical density values back to uint8 RGB intensities."""
-
-    rgb = white_level * np.exp(-np.asarray(od, dtype=np.float64))
-    return np.clip(rgb, 0, 255).astype(np.uint8)
-
-
 def standardize_brightness(image: np.ndarray, percentile: float = 90.0) -> np.ndarray:
-    """Match the brightness normalization used by common Macenko/Vahadane code."""
-
+    """Brightness standardization used by common Macenko/Vahadane code."""
     rgb = as_rgb_float(image)
     p = np.percentile(rgb, percentile)
     if p <= EPS:
@@ -54,16 +42,8 @@ def normalize_columns(matrix: np.ndarray) -> np.ndarray:
     return mat / norms
 
 
-def normalize_rows(matrix: np.ndarray) -> np.ndarray:
-    mat = np.asarray(matrix, dtype=np.float64)
-    norms = np.linalg.norm(mat, axis=1, keepdims=True)
-    norms = np.where(norms <= EPS, 1.0, norms)
-    return mat / norms
-
-
 def append_residual_vector(stain_matrix: np.ndarray) -> np.ndarray:
-    """Append the residual vector H x E to a 3 x 2 stain matrix."""
-
+    """Append the residual vector H x E to a 3 x 2 stain matrix (3 x 3 input: column-normalized)."""
     mat = np.asarray(stain_matrix, dtype=np.float64)
     if mat.shape == (2, 3):
         mat = mat.T
@@ -80,43 +60,47 @@ def append_residual_vector(stain_matrix: np.ndarray) -> np.ndarray:
     return normalize_columns(np.column_stack([h, e, residual / norm]))
 
 
-def subtract_background_od(od: np.ndarray, bg_od: np.ndarray | None) -> np.ndarray:
-    """Subtract a 1 x 3 background OD vector and clamp invalid negative OD."""
+def valid_matrix(matrix: np.ndarray) -> np.ndarray:
+    """Canonical 3 x 3 stain matrix (H, E, residual); raises for degenerate matrices."""
+    matrix = np.asarray(matrix, dtype=np.float64)
+    if matrix.shape == (2, 3):
+        matrix = matrix.T
+    if matrix.shape not in ((3, 2), (3, 3)) or not np.isfinite(matrix).all():
+        raise ValueError("A stain matrix must be finite 3x2 or 3x3.")
+    if np.any(np.linalg.norm(matrix[:, :2], axis=0) <= EPS):
+        raise ValueError("Zero H/E direction.")
+    cross = np.cross(matrix[:, 0], matrix[:, 1])
+    norm = np.linalg.norm(cross)
+    if norm <= EPS:
+        raise ValueError("Collinear H/E directions.")
+    canonical = (matrix.shape == (3, 3) and
+                 np.all(np.abs(np.linalg.norm(matrix, axis=0) - 1.) <= 1e-14) and
+                 np.max(np.abs(matrix[:, 2] - cross / norm)) <= 1e-14)
+    # Do not introduce another rounding step for an already canonical matrix.
+    matrix = matrix.copy() if canonical else append_residual_vector(matrix[:, :2])
+    condition = float(np.linalg.cond(matrix))
+    if not np.isfinite(condition) or condition > 1e8:
+        raise ValueError(f"Invalid or ill-conditioned stain matrix: cond={condition:g}")
+    return matrix
 
+
+def subtract_background_od(od: np.ndarray, bg_od: np.ndarray | None) -> np.ndarray:
+    """Subtract a 1 x 3 background OD vector and clamp negative OD."""
     arr = np.asarray(od, dtype=np.float64)
     if bg_od is not None:
-        bg = np.asarray(bg_od, dtype=np.float64).reshape(1, 1, 3)
-        arr = arr - bg
+        arr = arr - np.asarray(bg_od, dtype=np.float64).reshape(1, 1, 3)
     return np.where(arr < 0, EPS, arr)
 
 
 def flatten_od(image: np.ndarray, bg_od: np.ndarray | None = None) -> np.ndarray:
-    """Return OD as a 3 x N matrix, matching MATLAB reshape(...).' usage."""
-
+    """Return background-corrected OD as a 3 x N matrix."""
     od = subtract_background_od(rgb_to_od(image), bg_od)
     return od.reshape((-1, 3)).T
 
 
-def compute_background_od(images: Iterable[np.ndarray]) -> np.ndarray:
-    """Estimate background OD as the mean of per-image median OD values."""
-
-    medians = []
-    for image in images:
-        od = rgb_to_od(image)
-        medians.append(np.median(od.reshape((-1, 3)), axis=0))
-    if not medians:
-        return np.zeros(3, dtype=np.float64)
-    return np.mean(np.vstack(medians), axis=0)
-
-
-def tissue_mask(
-    image: np.ndarray,
-    bg_od: np.ndarray | None = None,
-    min_mean_od: float = 0.05,
-    bg_multiplier: float = 2.0,
-) -> np.ndarray:
-    """Return a simple non-background tissue mask in OD space."""
-
+def tissue_mask(image: np.ndarray, bg_od: np.ndarray | None = None, min_mean_od: float = 0.05,
+                bg_multiplier: float = 2.0) -> np.ndarray:
+    """Non-background tissue mask in OD space."""
     od = rgb_to_od(image)
     if bg_od is None:
         return od.mean(axis=2) > min_mean_od
@@ -125,8 +109,7 @@ def tissue_mask(
 
 
 def solve_concentrations(od_3xn: np.ndarray, stain_matrix: np.ndarray) -> np.ndarray:
-    """Solve M C = OD and return concentration matrix C."""
-
+    """Solve M C = OD and return the concentration matrix C."""
     matrix = np.asarray(stain_matrix, dtype=np.float64)
     od = np.asarray(od_3xn, dtype=np.float64)
     if matrix.shape[0] != 3:
@@ -137,20 +120,3 @@ def solve_concentrations(od_3xn: np.ndarray, stain_matrix: np.ndarray) -> np.nda
         except np.linalg.LinAlgError:
             return np.linalg.lstsq(matrix, od, rcond=None)[0]
     return np.linalg.lstsq(matrix, od, rcond=None)[0]
-
-
-def percentile_max(values: np.ndarray, percentile: float = 99.0) -> np.ndarray:
-    arr = np.asarray(values, dtype=np.float64)
-    if arr.size == 0:
-        return np.ones(2, dtype=np.float64)
-    return np.maximum(np.percentile(arr, percentile, axis=1), EPS)
-
-
-def matrix_to_csv_text(matrix: np.ndarray) -> str:
-    return "\n".join(",".join(f"{v:.12g}" for v in row) for row in np.asarray(matrix))
-
-
-def ensure_dir(path: str | Path) -> Path:
-    out = Path(path)
-    out.mkdir(parents=True, exist_ok=True)
-    return out
