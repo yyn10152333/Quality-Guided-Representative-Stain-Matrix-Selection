@@ -148,3 +148,8 @@ third_party/BCD-Net/   BCD-Net model code and weights (Apache-2.0, see NOTICE.md
 ## Citation
 
 If you use this code, please cite our paper and the backbone estimators you use (see above).
+
+## License
+
+The code in `stainselect/` is released under the MIT License (see `LICENSE`).
+Third-party code under `third_party/` keeps its own license (BCD-Net: Apache-2.0, see `NOTICE.md`).
