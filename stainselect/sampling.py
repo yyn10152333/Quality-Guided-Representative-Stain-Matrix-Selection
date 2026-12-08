@@ -57,6 +57,7 @@ class SampledWSI:
     rows: list[dict]                 # method patches (selection order), each with x0, y0, level, read_size, ...
     background_od_log10: list[float]  # physical background OD (log10)
     info: dict = field(default_factory=dict)
+    evaluation_rows: list[dict] = field(default_factory=list)  # held-out evaluation patches (paper protocol)
 
 
 # --------------------------------------------------------------------------- slide access
@@ -241,4 +242,6 @@ def sample_wsi(wsi_path, dataset: str, wsi_id: str, cfg: SamplingConfig, K: int 
                 magnification=cfg.magnification, eligible_grid_cells=len(eligible), checked_patches=len(checked),
                 held_out_evaluation_patches=len(evaluation), background_support_patches=len(by_grid),
                 background_pixels=count)
-    return SampledWSI(rows, (totals / count).tolist(), info)
+    evaluation_rows = sorted((dict(eligible[i], tissue_fraction=checked[i]["tissue_fraction"]) for i in evaluation),
+                             key=lambda r: r["grid_index"])
+    return SampledWSI(rows, (totals / count).tolist(), info, evaluation_rows)

@@ -3,6 +3,7 @@ scipy>=1.10
 scikit-image>=0.21
 Pillow>=9.0
 openslide-python>=1.2
+opencv-python>=4.5   # evaluation (SSIM / PSNR)
 # needed only for --estimator acd / bcdnet
 torch>=2.0
 torchvision>=0.15

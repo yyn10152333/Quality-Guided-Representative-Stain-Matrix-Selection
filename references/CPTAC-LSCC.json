@@ -1,0 +1,228 @@
+{
+ "dataset": "CPTAC-LSCC",
+ "source_slide": "C3L-00965-26",
+ "reference_files": [
+  {
+   "name": "Fig_1007168_1013824_15_28_512.png",
+   "sha256": "617c477de91f26864184dd44aa194d1907a4f5f8fbfc6aa540b43ded2015a560"
+  },
+  {
+   "name": "Fig_1007168_1014336_15_29_512.png",
+   "sha256": "ffc96faa7f7fb8675aa95c6736780638df424c50e92120d58614b5d470c3fefa"
+  },
+  {
+   "name": "Fig_1007168_1015360_15_31_512.png",
+   "sha256": "2809458c4135cda15070280ca71aa8ea82384f879948563e1042d4cff0cf8b76"
+  },
+  {
+   "name": "Fig_1007680_1005120_16_11_512.png",
+   "sha256": "a95d4dc335738505808fd0e64327970092eb4b2d2c590863a28392a9cc772ad9"
+  },
+  {
+   "name": "Fig_1008192_1007680_17_16_512.png",
+   "sha256": "8dd66eb67063835380a3dd4e42fe6bab5e8807629fbc65a4adbe29012feb5352"
+  },
+  {
+   "name": "Fig_1009216_1008704_19_18_512.png",
+   "sha256": "b33a4f02e9712aba219c1cd1d85faf424b16ec58b546f619c282bb5a970761ed"
+  },
+  {
+   "name": "Fig_1009728_1011776_20_24_512.png",
+   "sha256": "d262ff03a7fa247811c5c84c29529cda17775483cc90653ab009a71ad890ce11"
+  },
+  {
+   "name": "Fig_1010240_1005632_21_12_512.png",
+   "sha256": "a32e9d6ff81cc7ed8617dc0339180218c88b8bd61eedf54d3f01a75887d569b1"
+  },
+  {
+   "name": "Fig_1010240_1011776_21_24_512.png",
+   "sha256": "d75f0aa47998e702412d0add26b4bab30357b094b06ea4d4ac7f2e7c36ea4185"
+  },
+  {
+   "name": "Fig_1014336_1011264_29_23_512.png",
+   "sha256": "15a079e5bdf8f3bdf221870e9980e0e1d84a5d7d478dca38cbe797c67dc08816"
+  }
+ ],
+ "mean_lab": [
+  61.29501573315628,
+  26.557395372109575,
+  -9.65484723774637
+ ],
+ "p99_mode": "legacy_piecewise_filter",
+ "estimators": {
+  "mac": {
+   "matrix": [
+    [
+     0.6055344712389888,
+     0.004692386936699368,
+     0.16870066499717148
+    ],
+    [
+     0.7006780653905225,
+     0.8116639520937,
+     -0.5763827125875224
+    ],
+    [
+     0.3773304292286973,
+     0.5841058212143345,
+     0.7995767969743506
+    ]
+   ],
+   "reference_p99": [
+    3.116951964564141,
+    1.18068837101347
+   ],
+   "reference_sha256": "3ba2abdd78062eb484ef61a5f368f7d620ced8e0ad69a631a568874b2b124b4d",
+   "reference_bg_od_ln": [
+    0.05232581900173979,
+    0.060624621816434854,
+    0.05646661166777118
+   ],
+   "estimator_config": {
+    "acd_iterations": 300,
+    "alpha": 1.0,
+    "beta": 0.15,
+    "intensity_floor": 30,
+    "max_estimator_pixels": 50000,
+    "method": "macenko",
+    "nmf_iterations": 250,
+    "standardize": true,
+    "vahadane_lambda": 0.1,
+    "vahadane_threshold": 0.8
+   }
+  },
+  "vah": {
+   "matrix": [
+    [
+     0.6308729049130087,
+     0.000951879659862901,
+     0.012384803824841377
+    ],
+    [
+     0.688229532223238,
+     0.8823340358426364,
+     -0.4705972390824503
+    ],
+    [
+     0.3582450122784751,
+     0.4706227184473339,
+     0.8822612171019394
+    ]
+   ],
+   "reference_p99": [
+    3.0142037668284027,
+    1.240425915848153
+   ],
+   "reference_sha256": "073909407cb7d55461d492a58a7ced05208b1154d4432db214d2c8f9392fa2fa",
+   "reference_bg_od_ln": [
+    0.05232581900173979,
+    0.060624621816434854,
+    0.05646661166777118
+   ],
+   "estimator_config": {
+    "acd_iterations": 300,
+    "alpha": 1.0,
+    "beta": 0.15,
+    "intensity_floor": 30,
+    "max_estimator_pixels": 50000,
+    "method": "vahadane",
+    "nmf_iterations": 250,
+    "standardize": true,
+    "vahadane_lambda": 0.1,
+    "vahadane_threshold": 0.8
+   }
+  },
+  "acd": {
+   "matrix": [
+    [
+     0.6132191986264861,
+     1.0014283627523742e-08,
+     -0.007201776243273909
+    ],
+    [
+     0.6961392521135734,
+     0.8839146396348189,
+     -0.46763614813341015
+    ],
+    [
+     0.37329928489436554,
+     0.4676482757791887,
+     0.8838917169981225
+    ]
+   ],
+   "reference_p99": [
+    3.1053580194918373,
+    1.200690506055932
+   ],
+   "reference_sha256": "ad112000bb6bfa96e707c966622c704d5afadf474571ab2c3199f9dc3e77b0ff",
+   "reference_bg_od_ln": [
+    0.05232581900173979,
+    0.060624621816434854,
+    0.05646661166777118
+   ],
+   "estimator_config": {
+    "acd_batch_size": 1500,
+    "acd_iterations": 300,
+    "acd_learning_rate": 0.05,
+    "acd_optimizer": "adagrad_original",
+    "acd_reference_pixels": 100000,
+    "acd_seed": 0,
+    "alpha": 1.0,
+    "beta": 0.15,
+    "intensity_floor": 30,
+    "max_estimator_pixels": 50000,
+    "method": "acd",
+    "nmf_iterations": 250,
+    "standardize": true,
+    "vahadane_lambda": 0.1,
+    "vahadane_threshold": 0.8
+   }
+  },
+  "bcdnet": {
+   "matrix": [
+    [
+     0.5443019001961142,
+     -0.02772982323606754,
+     -0.08685539484016673
+    ],
+    [
+     0.759271123140165,
+     0.9282387126498134,
+     -0.37192666728797946
+    ],
+    [
+     0.3567110917933048,
+     0.3709500630024393,
+     0.9241897502933125
+    ]
+   ],
+   "reference_p99": [
+    3.429870863034168,
+    1.009048243362929
+   ],
+   "reference_sha256": "2bd99d5dd66cfcb66623bd17b1faebb6f558614bd15f324a978f16bcdc813f6b",
+   "reference_bg_od_ln": [
+    0.05232581900173979,
+    0.060624621816434854,
+    0.05646661166777118
+   ],
+   "estimator_config": {
+    "acd_iterations": 300,
+    "alpha": 1.0,
+    "beta": 0.15,
+    "intensity_floor": 30,
+    "max_estimator_pixels": 200000,
+    "method": "macenko",
+    "nmf_iterations": 250,
+    "standardize": true,
+    "vahadane_lambda": 0.1,
+    "vahadane_threshold": 0.8
+   }
+  }
+ },
+ "pixel_samples": {
+  "file": "CPTAC-LSCC_pixels.npz",
+  "swd_target_rgb": 8192,
+  "he_reference_rgb": 236052
+ }
+}

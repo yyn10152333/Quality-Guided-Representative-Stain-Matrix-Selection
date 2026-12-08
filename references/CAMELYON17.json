@@ -1,0 +1,228 @@
+{
+ "dataset": "CAMELYON17",
+ "source_slide": "normal_103",
+ "reference_files": [
+  {
+   "name": "Fig_1011904_1035712_13_37_1024.png",
+   "sha256": "b3826e4f88ffd08b26e766915f510334769014ec47e19f186f915fe092704403"
+  },
+  {
+   "name": "Fig_1012896_1033728_14_35_1024.png",
+   "sha256": "95c001b63c76c086b99c045ffb13690bc474d836d2266b0ed39b5c65bdd7e468"
+  },
+  {
+   "name": "Fig_1013888_1035712_15_37_1024.png",
+   "sha256": "1037ac5ec58aec08fbc20021a8d656071d1b012ed6a592b963e59957cc0b3c71"
+  },
+  {
+   "name": "Fig_1013888_1036704_15_38_1024.png",
+   "sha256": "ff7e3baf7cd2922c08b6aa0b28cf19afedf05fbbfd483a7264fe40baca7b7afe"
+  },
+  {
+   "name": "Fig_1025792_1019840_27_21_1024.png",
+   "sha256": "fdea28cd8cd54f215dd72b2bfbdc4ee751aa7b8cca89686a61d24019aa96c71d"
+  },
+  {
+   "name": "Fig_1028768_1019840_30_21_1024.png",
+   "sha256": "7738e95e28b6389233ed470aa476093ddc01b345c31e1eeb213a2214d481e639"
+  },
+  {
+   "name": "Fig_1034720_1009920_36_11_1024.png",
+   "sha256": "6c1a3d67cab6358f2e2466e0f6e6a1d811b3e3765a90e0389ea51a506a783885"
+  },
+  {
+   "name": "Fig_1045632_1023808_47_25_1024.png",
+   "sha256": "ca4336f51a386035a544e79e6dfa3d66263057df0889b894d84f11059204590e"
+  },
+  {
+   "name": "Fig_1080352_1013888_82_15_1024.png",
+   "sha256": "4684a30e26b6339565eb064f483add4296d221772ae5d486e0c07b1aa7198f6a"
+  },
+  {
+   "name": "Fig_1081344_1013888_83_15_1024.png",
+   "sha256": "a550347549a8b5d6dbe569bba73730979f491353c586142e8ecd61934576b5f4"
+  }
+ ],
+ "mean_lab": [
+  63.69143527647004,
+  33.017440894929365,
+  -25.343073537089836
+ ],
+ "p99_mode": "legacy_piecewise_filter",
+ "estimators": {
+  "mac": {
+   "matrix": [
+    [
+     0.579320192907584,
+     0.00805004298843085,
+     0.027848430616052505
+    ],
+    [
+     0.7639751201376452,
+     0.9302439737174207,
+     -0.3669314519181497
+    ],
+    [
+     0.2841304804138238,
+     0.3668533033384149,
+     0.9298310462150968
+    ]
+   ],
+   "reference_p99": [
+    2.7464419907398216,
+    0.6884959539063348
+   ],
+   "reference_sha256": "9846747a454318e734559447bce94bb892f3187985cdd0e1d7e86a1d2d205743",
+   "reference_bg_od_ln": [
+    0.056466611667771185,
+    0.07658607291091182,
+    0.05688241268263755
+   ],
+   "estimator_config": {
+    "acd_iterations": 300,
+    "alpha": 1.0,
+    "beta": 0.15,
+    "intensity_floor": 30,
+    "max_estimator_pixels": 50000,
+    "method": "macenko",
+    "nmf_iterations": 250,
+    "standardize": true,
+    "vahadane_lambda": 0.1,
+    "vahadane_threshold": 0.8
+   }
+  },
+  "vah": {
+   "matrix": [
+    [
+     0.584194955325137,
+     0.0006514981967044834,
+     -0.23118163203713224
+    ],
+    [
+     0.7669422879049421,
+     0.9869714333365268,
+     -0.15638711896609458
+    ],
+    [
+     0.26554807699509725,
+     0.16089426754158073,
+     0.9602594035103914
+    ]
+   ],
+   "reference_p99": [
+    2.7449970786872826,
+    0.6455710371702059
+   ],
+   "reference_sha256": "85e4c937f2eb4307bb603a9b707c63508ec6a1a9563ceece97499addc4b332bd",
+   "reference_bg_od_ln": [
+    0.056466611667771185,
+    0.07658607291091182,
+    0.05688241268263755
+   ],
+   "estimator_config": {
+    "acd_iterations": 300,
+    "alpha": 1.0,
+    "beta": 0.15,
+    "intensity_floor": 30,
+    "max_estimator_pixels": 50000,
+    "method": "vahadane",
+    "nmf_iterations": 250,
+    "standardize": true,
+    "vahadane_lambda": 0.1,
+    "vahadane_threshold": 0.8
+   }
+  },
+  "acd": {
+   "matrix": [
+    [
+     0.6688053277795237,
+     0.04546273212486663,
+     -0.12111428070140186
+    ],
+    [
+     0.7015338279253316,
+     0.9719911632341139,
+     -0.2237511596464739
+    ],
+    [
+     0.24606853071889354,
+     0.2305782266011617,
+     0.9670919033716704
+    ]
+   ],
+   "reference_p99": [
+    2.384801947968354,
+    0.8404303224778121
+   ],
+   "reference_sha256": "9a09f707293fefbc26a6538efd1058bb8df64d9ee3d85ac2f3aec7c1dad68bc9",
+   "reference_bg_od_ln": [
+    0.056466611667771185,
+    0.07658607291091182,
+    0.05688241268263755
+   ],
+   "estimator_config": {
+    "acd_batch_size": 1500,
+    "acd_iterations": 300,
+    "acd_learning_rate": 0.05,
+    "acd_optimizer": "adagrad_original",
+    "acd_reference_pixels": 100000,
+    "acd_seed": 0,
+    "alpha": 1.0,
+    "beta": 0.15,
+    "intensity_floor": 30,
+    "max_estimator_pixels": 50000,
+    "method": "acd",
+    "nmf_iterations": 250,
+    "standardize": true,
+    "vahadane_lambda": 0.1,
+    "vahadane_threshold": 0.8
+   }
+  },
+  "bcdnet": {
+   "matrix": [
+    [
+     0.5387099684858738,
+     -0.02210106464441232,
+     -0.11576396015117232
+    ],
+    [
+     0.7562465178281047,
+     0.9287112473632549,
+     -0.37012182111501024
+    ],
+    [
+     0.3713256981772404,
+     0.37014451497026213,
+     0.9217421239504172
+    ]
+   ],
+   "reference_p99": [
+    2.821468370679699,
+    0.6392050406876388
+   ],
+   "reference_sha256": "d9b83c534e1ceaffe510b2794e531b1a826578592cb722d31414a2be2a5e40c7",
+   "reference_bg_od_ln": [
+    0.056466611667771185,
+    0.07658607291091182,
+    0.05688241268263755
+   ],
+   "estimator_config": {
+    "acd_iterations": 300,
+    "alpha": 1.0,
+    "beta": 0.15,
+    "intensity_floor": 30,
+    "max_estimator_pixels": 200000,
+    "method": "macenko",
+    "nmf_iterations": 250,
+    "standardize": true,
+    "vahadane_lambda": 0.1,
+    "vahadane_threshold": 0.8
+   }
+  }
+ },
+ "pixel_samples": {
+  "file": "CAMELYON17_pixels.npz",
+  "swd_target_rgb": 8192,
+  "he_reference_rgb": 899998
+ }
+}

@@ -2,7 +2,8 @@
 
 This repository contains the reference implementation of the proposed method. For one H&E
 whole-slide image (WSI), it selects a single representative stain matrix (H, E and residual
-optical-density directions).
+optical-density directions). It also contains the evaluation protocol of the paper (`staineval`):
+colour normalization of held-out patches with the selected matrix, and the seven metrics.
 
 The method is a selection layer on top of an existing patch-level stain-matrix estimator
 (the *backbone*). The backbone gives one matrix per sampled patch. The method then:
@@ -102,6 +103,61 @@ print(details["selected_name"], details["top_k"])
 If you already have patch matrices from your own pipeline, `stainselect.select_from_matrices`
 runs steps 4–6 on precomputed scoring support (see `stainselect/selection.py`).
 
+## Evaluation (normalization and metrics)
+
+`staineval` reproduces the evaluation of the paper for one WSI. It needs a selection made with
+`--protocol paper`, because it uses the 60 held-out evaluation patches of that protocol:
+
+```bash
+python -m stainselect --wsi slide.tif --dataset PANDA --estimator mac --out results/slide_mac
+python -m staineval --selection results/slide_mac/selection_result.json --out results/slide_mac/evaluation
+```
+
+Normalization (fixed once per WSI):
+
+- H/E abundances are the signed least-squares solution of OD = [H, E, residual]·c, with OD
+  measured against the slide's physical background.
+- H and E are scaled by reference P99 / source P99. The source P99 is taken on the retained
+  selection patches, over abundances above 0.05 after the piecewise H/E separation.
+- Each pixel is rebuilt with the reference H and E vectors. The source residual is kept unchanged.
+
+As in the paper, no result is excluded. If a source P99 cannot be computed, the run is flagged
+with `p99_invalid` instead of being skipped.
+
+Metrics (`metrics_wsi.json`; per-patch values in `metrics_per_patch.csv`):
+
+| key | metric | better |
+| --- | --- | --- |
+| `d_lab` | distance between the mean CIELAB colour of the normalized tissue and that of the reference (patch mean) | lower |
+| `swd_lab` | sliced Wasserstein distance in CIELAB, pooled WSI pixels vs. reference sample | lower |
+| `d_he` | H/E abundance Wasserstein distance to the reference distribution (patch mean) | lower |
+| `icdp_rho` | Spearman correlation of pairwise ΔE00 between patch colours before vs. after normalization | higher |
+| `icdp_stress` | normalized stress of the same distances | lower |
+| `ssim_gray` | SSIM, source vs. normalized grayscale (patch mean) | higher |
+| `psnr_gray` | PSNR, source vs. normalized grayscale (patch mean) | higher |
+
+`--save-normalized` also writes the normalized patches. Python API:
+`staineval.evaluate_selection("results/slide_mac/selection_result.json")`.
+
+### Frozen references
+
+`references/` holds the frozen colour reference of each dataset (CAMELYON17, CPTAC-LSCC, PANDA):
+
+- `<DATASET>.json`: for each backbone, the reference stain matrix and reference H/E P99; also
+  the pooled mean CIELAB colour of the reference tissue, and the names and SHA-256 of the 10
+  reference patches;
+- `<DATASET>_pixels.npz`: the two fixed RGB pixel samples that the metrics compare against. These
+  are the target sample of the sliced Wasserstein distance and the H/E abundance reference sample.
+
+With these files the metrics are reproduced without the reference images. The reference patches
+come from one slide per dataset: CAMELYON16 `normal_103`, CPTAC-LSCC `C3L-00965-26` and a PANDA
+slide. For CAMELYON16 and CPTAC the file names are `Fig_{1000000+x}_{1000000+y}_{col}_{row}_{size}.png`,
+where (x, y) is the top-left corner in level-0 pixels; the SHA-256 values verify an extraction.
+The PANDA reference patches are available from the authors on request.
+
+The frozen references, normalization and metrics reproduce the paper's values exactly (difference 0)
+when they are given the same selected matrix.
+
 ## Output
 
 `--out` receives:
@@ -111,8 +167,8 @@ runs steps 4–6 on precomputed scoring support (see `stainselect/selection.py`)
 - `candidate_scores.csv`: raw N, R, HE and F scores of every initial candidate and every cross
   combination.
 - `selection_result.json`: the selected candidate name, the top-5 list, the sampling summary
-  and background OD, the patch-filtering diagnostics, the retained and sampled patch
-  coordinates, any patches without a valid matrix, and all method parameters.
+  and background OD, the patch-filtering diagnostics, the coordinates of the retained, sampled
+  and held-out evaluation patches, any patches without a valid matrix, and all method parameters.
 
 A selected name such as `combo_H=patch_grid_2984__E=median` means: the H vector comes from the
 matrix of grid patch 2984, and the E vector comes from the geometric-median candidate.
@@ -135,13 +191,20 @@ matrix of grid patch 2984, and the E vector comes from the geometric-median cand
 
 ```text
 stainselect/
-  __main__.py      command-line entry point
+  __main__.py      command-line entry point (selection)
   selection.py     the proposed selection (steps 3-6) and the end-to-end WSI function
   sampling.py      tissue-grid patch sampling and physical background OD
   estimators.py    Macenko / Vahadane-NMF / ACD / BCD-Net patch estimators
   nuclei.py        watershed nuclei segmentation and H/E regions
   scoring.py       N, R, HE scores, global candidates and ranking
   color.py         optical-density utilities and stain-matrix conventions
+staineval/
+  __main__.py      command-line entry point (evaluation)
+  evaluate.py      normalize the evaluation patches of one WSI and score them
+  normalize.py     P99 scaling and signed linear reconstruction
+  metrics.py       the seven metrics
+  reference.py     frozen reference loading
+references/        frozen colour references (matrices, P99, pixel samples)
 third_party/BCD-Net/   BCD-Net model code and weights (Apache-2.0, see NOTICE.md)
 ```
 
@@ -151,5 +214,5 @@ If you use this code, please cite our paper and the backbone estimators you use 
 
 ## License
 
-The code in `stainselect/` is released under the MIT License (see `LICENSE`).
+The code in `stainselect/` and `staineval/` is released under the MIT License (see `LICENSE`).
 Third-party code under `third_party/` keeps its own license (BCD-Net: Apache-2.0, see `NOTICE.md`).
